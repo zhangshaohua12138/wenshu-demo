@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文枢 · 工程文档智能生成与审核平台（参赛演示）</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:#0f1420;color:#e8ecf4;min-height:100vh}
+header{background:linear-gradient(120deg,#16213c,#1d2f57);padding:22px 32px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+h1{font-size:26px}h1 span{color:#6ea8ff}
+.sub{color:#9db2d5;font-size:13px;margin-top:4px}
+.stats{display:flex;gap:14px}
+.stat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px 16px;text-align:center}
+.stat b{font-size:20px;color:#ffd479;display:block}
+.stat i{font-style:normal;font-size:12px;color:#9db2d5}
+nav{display:flex;gap:8px;padding:16px 32px 0}
+nav button{background:#1a2440;color:#c7d4ee;border:1px solid #2c3d66;border-bottom:none;border-radius:10px 10px 0 0;padding:11px 22px;font-size:15px;cursor:pointer}
+nav button.on{background:#fff;color:#16213c;font-weight:700}
+main{padding:0 32px 40px}
+.panel{background:#fff;color:#1c2436;border-radius:0 12px 12px 12px;padding:24px;display:none}
+.panel.on{display:block}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:22px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+label{font-size:13px;color:#5a6a8a;display:block;margin:12px 0 5px}
+select,input,textarea{width:100%;padding:9px 11px;border:1px solid #c9d4ea;border-radius:8px;font-size:14px;font-family:inherit}
+textarea{resize:vertical}
+.btn{background:#2f6bff;color:#fff;border:none;border-radius:9px;padding:12px 20px;font-size:15px;cursor:pointer;margin-top:16px;width:100%}
+.btn:hover{background:#1f57e0}
+.btn:disabled{background:#9db9f5;cursor:wait}
+.doc{border:1px solid #dde5f2;border-radius:10px;padding:22px 26px;background:#fbfcfe;min-height:420px;line-height:1.75;font-size:14.5px;white-space:pre-wrap}
+.doc h2{font-size:19px;text-align:center;margin-bottom:4px}
+.doc .meta{text-align:center;color:#7a8aa8;font-size:12.5px;margin-bottom:16px}
+.doc h3{font-size:15.5px;margin:16px 0 6px;color:#1d3a75}
+.src{color:#8a6d1f;background:#fff3d6;border-radius:4px;padding:0 4px;font-size:12px}
+.todo{color:#b3261e;background:#fdecea;border-radius:4px;padding:0 4px;font-size:12px}
+.progress{height:8px;background:#e3eaf7;border-radius:99px;overflow:hidden;margin-top:14px;display:none}
+.progress div{height:100%;width:0;background:linear-gradient(90deg,#2f6bff,#6ea8ff);transition:width .3s}
+.step{font-size:12.5px;color:#5a6a8a;margin-top:6px;min-height:16px}
+.issue{border:1px solid #e6ebf5;border-left:4px solid #f0a020;border-radius:8px;padding:11px 14px;margin-bottom:10px;cursor:pointer;background:#fff}
+.issue:hover{background:#f5f8ff}
+.issue.err{border-left-color:#d93025}.issue.info{border-left-color:#2f6bff}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:99px;margin-right:7px;color:#fff;background:#f0a020}
+.err .tag{background:#d93025}.info .tag{background:#2f6bff}
+.issue p{font-size:13.5px;margin-top:4px;color:#44506a}
+mark{background:#ffe08a;padding:0 2px;border-radius:3px}
+mark.bad{background:#ffc9c4}
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.diff{grid-template-columns:1fr}}
+.ver{border:1px solid #dde5f2;border-radius:10px;padding:16px 18px;font-size:13.5px;line-height:1.8;white-space:pre-wrap;background:#fbfcfe}
+.ver h4{margin-bottom:10px;color:#1d3a75}
+.del{background:#fdecea;text-decoration:line-through;border-radius:3px;padding:0 3px}
+.add{background:#e2f4e5;border-radius:3px;padding:0 3px}
+.impact{margin-top:18px;background:#f0f5ff;border:1px solid #cfdefc;border-radius:10px;padding:16px 20px;font-size:14px;line-height:1.9}
+.impact b{color:#1d3a75}
+.empty{color:#93a4c2;text-align:center;padding:70px 0;font-size:14px}
+footer{padding:0 32px 26px;color:#7186ab;font-size:12.5px;line-height:1.8}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>文枢 <span>WenShu</span></h1>
+    <div class="sub">工程文档智能生成与审核平台 · 开放引力 OPC 创新巡回大赛·盐城站 参赛演示</div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="stGen">0</b><i>已生成初稿</i></div>
+    <div class="stat"><b id="stIssue">0</b><i>审核发现问题</i></div>
+    <div class="stat"><b id="stSave">≈6.5h</b><i>单份文档预计省时</i></div>
+  </div>
+</header>
+
+<nav>
+  <button class="on" data-p="gen">① 智能生成</button>
+  <button data-p="audit">② 智能审核</button>
+  <button data-p="diff">③ 版本 Diff 与影响分析</button>
+</nav>
+
+<main>
+<!-- 生成 -->
+<section class="panel on" id="p-gen">
+  <div class="grid">
+    <div>
+      <label>文档类型</label>
+      <select id="docType">
+        <option>系统操作手册</option><option>系统测试报告</option><option>项目验收文档</option>
+      </select>
+      <label>项目名称</label>
+      <input id="proj" value="餐厨收运管理系统">
+      <label>文档版本</label>
+      <input id="ver" value="V3.6">
+      <label>编写负责人</label>
+      <input id="owner" value="文档工程师（待确认）">
+      <label>功能模块（每行一个）</label>
+      <textarea id="mods" rows="6">收运计划管理
+车辆调度与路线规划
+称重计量与凭证
+异常上报处理
+报表统计分析</textarea>
+      <label>素材来源</label>
+      <select id="srcSel"><option>企业模板库 + 历史版本素材</option><option>仅企业模板库</option></select>
+      <button class="btn" id="genBtn" onclick="generate()">生成结构化初稿</button>
+      <div class="progress" id="prog"><div></div></div>
+      <div class="step" id="stepTxt"></div>
+    </div>
+    <div class="doc" id="genOut"><div class="empty">填写左侧参数，点击「生成结构化初稿」<br>生成内容将标注素材来源，未确认项自动标记</div></div>
+  </div>
+</section>
+
+<!-- 审核 -->
+<section class="panel" id="p-audit">
+  <div class="grid">
+    <div>
+      <label>待审核文档（演示样本，可编辑）</label>
+      <textarea id="auditIn" rows="18">《餐厨收运管理系统操作手册》
+版本：V3.6
+编制日期：2026/12/20
+
+1. 系统概述
+本系统用于餐厨废弃物收运全流程管理，当前版本 V3.5。
+用户登陆系统后进入工作台。
+
+2. 收运计划
+调度员新建计划，填写商户、油量与时间窗。
+系统响应时间不超过2秒。
+
+3. 车辆调度
+系统按区域自动拼单生成路线，单车容量上限400L。
+称重结果以公斤为单位记录，页面显示响应时间2000ms。
+
+4. 异常处理
+司机上报异常后，调度员在30分钟内处理。
+
+（全文完）</textarea>
+      <button class="btn" id="auditBtn" onclick="audit()">开始智能审核</button>
+      <div class="step">审核维度：完整性 / 一致性 / 术语与数值口径 / 规范格式</div>
+    </div>
+    <div>
+      <div id="issueList"><div class="empty">点击「开始智能审核」，问题将定位到原文段落</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Diff -->
+<section class="panel" id="p-diff">
+  <div class="diff">
+    <div class="ver"><h4>操作手册 V3.5（旧版节选）</h4>3. 车辆调度
+系统按区域<span class="del">手动</span>拼单生成路线，单车容量上限<span class="del">300L</span>。
+称重结果以公斤为单位记录。
+<span class="del">异常上报后由调度员电话确认。</span></div>
+    <div class="ver"><h4>操作手册 V3.6（新版节选）</h4>3. 车辆调度
+系统按区域<span class="add">自动</span>拼单生成路线，单车容量上限<span class="add">400L</span>。
+称重结果以公斤为单位记录，<span class="add">交接生成哈希链凭证</span>。
+<span class="add">异常上报后30分钟内系统自动升级提醒。</span></div>
+  </div>
+  <button class="btn" style="max-width:340px" onclick="impact()">生成影响分析</button>
+  <div class="impact" id="impactOut" style="display:none"></div>
+</section>
+</main>
+
+<footer>
+  演示说明：本原型为参赛演示，生成与审核推理在正式版中通过开放盐城 OPC 社区平台调用 AI 模型完成（拟用模型与接入方案见初赛 PPT）；演示数据为虚构脱敏样本。生成内容保留人工确认环节，素材来源可追溯。
+</footer>
+
+<script>
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');document.getElementById('p-'+b.dataset.p).classList.add('on');
+});
+let genCount=0;
+const TPL={
+ '系统操作手册':['系统概述','运行环境与登录','功能操作','异常处理与回滚','附录：术语表'],
+ '系统测试报告':['测试概述','测试环境','功能测试结果','性能测试结果','缺陷统计与结论'],
+ '项目验收文档':['项目概况','交付物清单','功能验收记录','性能与安全验收','验收结论与签字栏']};
+function generate(){
+  const btn=document.getElementById('genBtn'),prog=document.getElementById('prog'),
+        bar=prog.querySelector('div'),step=document.getElementById('stepTxt');
+  btn.disabled=true;prog.style.display='block';
+  const steps=['解析企业模板结构…','检索历史素材并对齐口径…','通过 OPC 社区平台调用模型生成…','标注素材来源与待确认项…'];
+  let i=0;bar.style.width='5%';step.textContent=steps[0];
+  const t=setInterval(()=>{i++;bar.style.width=(5+i*24)+'%';
+    if(i<steps.length)step.textContent=steps[i];
+    else{clearInterval(t);bar.style.width='100%';step.textContent='生成完成，请人工确认标记项';renderDoc();btn.disabled=false;}
+  },450);
+}
+function renderDoc(){
+  const type=document.getElementById('docType').value,proj=document.getElementById('proj').value||'未命名项目',
+        ver=document.getElementById('ver').value,owner=document.getElementById('owner').value,
+        mods=document.getElementById('mods').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  let h=`<h2>《${proj}${type.replace('系统','')}》</h2><div class="meta">版本 ${ver} · 编写：${owner} · 文枢 AI 生成初稿</div>`;
+  TPL[type].forEach((s,idx)=>{
+    h+=`<h3>${idx+1}. ${s}</h3>`;
+    if(idx===2&&mods.length){mods.forEach((m,j)=>{h+=`${idx+1}.${j+1} ${m}：操作步骤与界面说明已按模板生成。 <span class="src">来源：历史版本素材</span>\n`;});}
+    else if(idx===0){h+=`本章说明${proj}的建设背景、适用范围与读者对象。 <span class="src">来源：项目立项材料</span>\n`;}
+    else if(idx===TPL[type].length-1){h+=`本章内容已生成框架，具体数据 <span class="todo">待人工确认</span> 后定稿。\n`;}
+    else{h+=`本章按企业模板生成结构化初稿，关键参数已与上一版本对齐。 <span class="src">来源：企业模板库</span>\n`;}
+  });
+  h+=`\n<div style="color:#7a8aa8;font-size:12.5px">—— 生成说明：共 ${TPL[type].length} 章，素材来源已逐段标注，${1} 处待确认。正式版推理经开放盐城 OPC 社区平台模型调用完成。</div>`;
+  document.getElementById('genOut').innerHTML=h;
+  genCount++;document.getElementById('stGen').textContent=genCount;
+}
+const RULES=[
+ {k:'V3.5',lv:'err',cat:'一致性',msg:'正文版本号 V3.5 与封面版本 V3.6 不一致，疑似改版漏改。'},
+ {k:'登陆',lv:'',cat:'术语规范',msg:'「登陆」应为「登录」，与术语表不一致。'},
+ {k:'2000ms',lv:'',cat:'数值口径',msg:'响应时间口径不统一：前文「2秒」，此处「2000ms」，建议统一为秒。'},
+ {k:'2026/12/20',lv:'info',cat:'格式规范',msg:'日期格式建议统一为 2026-12-20（企业模板规范）。'},
+ {k:'400L',lv:'info',cat:'数值口径',msg:'容量单位 L 与称重单位「公斤」混用，建议在术语表注明换算口径。'}];
+function audit(){
+  const txt=document.getElementById('auditIn').value,list=document.getElementById('issueList');
+  let issues=RULES.filter(r=>txt.includes(r.k)).map(r=>({...r}));
+  if(!txt.includes('回滚'))issues.push({k:'',lv:'err',cat:'完整性缺项',msg:'缺少「异常处理与回滚」章节，模板要求异常场景必须有回滚步骤。'});
+  if(!txt.includes('签字'))issues.push({k:'',lv:'',cat:'完整性缺项',msg:'缺少编制/审核/批准签字栏。'});
+  if(!issues.length){list.innerHTML='<div class="empty">未发现问题 ✓</div>';return;}
+  list.innerHTML=`<div style="margin-bottom:12px;font-size:14px">共发现 <b style="color:#d93025">${issues.length}</b> 个问题，点击定位原文：</div>`+
+    issues.map((it,i)=>`<div class="issue ${it.lv}" onclick="locate(${i})"><span class="tag">${it.cat}</span><b>${it.k||'全文'}</b><p>${it.msg}</p></div>`).join('')+
+    `<div class="doc" id="auditView" style="min-height:auto;margin-top:6px"></div>`;
+  window._issues=issues;window._txt=txt;
+  document.getElementById('stIssue').textContent=issues.length;
+  locate(0);
+}
+function locate(i){
+  const it=window._issues[i],view=document.getElementById('auditView');
+  let t=window._txt.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  if(it.k)t=t.split(it.k).join(`<mark class="${it.lv==='err'?'bad':''}">${it.k}</mark>`);
+  view.innerHTML=t+(it.k?'':'\n<mark class="bad">（缺项：全文未找到对应章节）</mark>');
+}
+function impact(){
+  const o=document.getElementById('impactOut');o.style.display='block';
+  o.innerHTML=`<b>版本影响分析（V3.5 → V3.6）</b><br>
+  • 变更点 4 处：拼单方式（手动→自动）、单车容量（300L→400L）、新增哈希链凭证、异常升级规则<br>
+  • 受影响章节：第3章车辆调度、第4章异常处理、附录术语表（新增「哈希链凭证」）<br>
+  • 建议回归测试：拼单路线生成、容量边界（400L）、凭证校验、异常30分钟升级，共 12 条用例<br>
+  • 文档联动：测试报告需同步更新容量口径；验收文档交付物清单需新增凭证功能项<br>
+  • 风险提示：容量口径变更与历史报表统计口径不一致，<b>需人工确认</b>是否回溯重算`;
+}
+</script>
+</body>
+</html>
